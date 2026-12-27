@@ -1,21 +1,29 @@
-# Proxy architecture and access-control design
+# Architecture — IP-008
 
-## Anonymized logical reconstruction
+## HTTPS staging integration
 
 ```mermaid
 flowchart LR
-  C[HTTPS client] --> P[NGINX reverse proxy]
-  P --> I[IIS / ASP.NET Core application]
-  P -.->|Proposed private upstream path| U[Private application endpoint]
+    C["Staging HTTPS client"] -->|HTTPS request| P["NGINX reverse proxy"]
+    P -->|Proxied request| A["IIS / ASP.NET Core application"]
+    A -->|Application response| P
+    P -->|Reported HTTP 200| C
 ```
 
-The solid path represents the application integration discussed in the source. The dashed path is proposed, not verified. The diagram is conceptual: actual network layout, ports, hostname, certificate identifiers, authentication endpoints and firewall rules are deliberately withheld.
+This is a logical reconstruction of the staging integration described in the historical handover, not a captured production topology or packet trace. The upstream transport, TLS termination details, certificate configuration and exact forwarding headers are not established by the recovered evidence.
 
-## Engineering decisions
+## Engineering considerations
 
-- Separate the client-facing HTTPS behavior from the upstream application response. Investigate scheme and host handling when the application returns an unexpected redirect.
-- Distinguish an application-server configuration error from a proxy connectivity problem.
-- Consider a private upstream path to reduce direct exposure. Its final deployment is unverified.
-- Treat network restrictions, proxy-level access policy and application authentication as distinct possible controls. No specific set of deployed rules or enforcement results is claimed.
+| Layer | What to distinguish |
+| --- | --- |
+| Client-facing HTTPS | TLS negotiation and endpoint identity versus the application's HTTP response |
+| Reverse proxy | Host selection, forwarded scheme, upstream connectivity and response handling |
+| Application | Redirect policy and IIS configuration errors |
 
-A representative configuration is intentionally omitted until the actual forwarding and access-control behavior can be established.
+An unexpected redirect should be investigated at the appropriate layer rather than treated as a generic proxy failure. An IIS 500.19 response indicates a configuration problem, but the failing setting and the actual corrective action are not documented.
+
+## Broader design intent — not verified
+
+The proposed private-upstream path and layered access control belong to the original design scope. Network-level restrictions, proxy-level policy and application authentication are distinct controls; no specific implementation or allowed/denied outcome is claimed here.
+
+A production configuration, actual network addressing and security-rule details are intentionally excluded. The diagram does not imply that the proposed private route or any particular access-control rule was deployed.
